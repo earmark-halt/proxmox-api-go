@@ -63,3 +63,28 @@ func TestNewEfiDisk(t *testing.T) {
 		t.Errorf("update: %v", err)
 	}
 }
+
+func TestEfiImportAndMarkerValidation(t *testing.T) {
+	device := QemuDevice{"storage": "pool", "efitype": "2m", "pre-enrolled-keys": "1"}
+	// Leave existing configurations with neither new option alone.
+	if err := ValidateNewEfiDisk(device); err != nil {
+		t.Fatal(err)
+	}
+	device["import-from"] = "/run/vars.fd"
+	if err := ValidateNewEfiDisk(device); err == nil {
+		t.Fatal("accepted pre-enrollment on a 2m import")
+	}
+	device["pre-enrolled-keys"] = "0"
+	if err := ValidateNewEfiDisk(device); err != nil {
+		t.Fatal(err)
+	}
+	delete(device, "import-from")
+	device["efitype"], device["pre-enrolled-keys"], device["ms-cert"] = "4m", "1", "2023k"
+	for _, format := range []string{"raw", "qcow2", "vmdk", "unknown", "raw,import-from=/run/vars.fd"} {
+		device["format"] = format
+		wantErr := format == "unknown" || strings.Contains(format, ",")
+		if err := ValidateNewEfiDisk(device); (err != nil) != wantErr {
+			t.Errorf("format %q: %v", format, err)
+		}
+	}
+}

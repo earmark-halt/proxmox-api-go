@@ -31,6 +31,16 @@ func ValidateNewEfiDisk(d QemuDevice) error {
 	if v := d["pre-enrolled-keys"]; v != "1" && v != "0" {
 		return errors.New("EFI pre-enrolled-keys must be an explicit 0 or 1")
 	}
+	if d["efitype"] == "2m" && d["pre-enrolled-keys"] == "1" {
+		return errors.New("pre-enrolled EFI keys require 4m")
+	}
+	if format, ok := d["format"]; ok {
+		switch format {
+		case "raw", "qcow2", "vmdk":
+		default:
+			return errors.New("unsupported EFI destination format")
+		}
+	}
 	if marked {
 		switch marker {
 		case "2011", "2023", "2023w", "2023k":
