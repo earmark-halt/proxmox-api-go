@@ -26,6 +26,7 @@ const exitStatusSuccess = "OK"
 
 // Client - URL, user and password to specific Proxmox node
 type Client struct {
+	observeTask     func(string)
 	session         *Session
 	ApiUrl          string
 	Username        string
@@ -445,7 +446,13 @@ func (c *Client) WaitForCompletion(taskResponse map[string]interface{}) (waitExi
 		return "", nil
 	}
 	waited := 0
-	taskUpid := taskResponse["data"].(string)
+	taskUpid, ok := taskResponse["data"].(string)
+	if !ok || !rxTaskNode.MatchString(taskUpid) {
+		return "", errors.New("malformed Proxmox task identifier")
+	}
+	if c.observeTask != nil {
+		c.observeTask(taskUpid)
+	}
 	for waited < c.TaskTimeout {
 		exitStatus, statErr := c.GetTaskExitstatus(taskUpid)
 		if statErr != nil {

@@ -713,14 +713,9 @@ func (newConfig ConfigQemu) setAdvanced(currentConfig *ConfigQemu, rebootIfNeede
 			}
 		}
 	} else { // Create
-		_, params, err = newConfig.mapToAPI(ConfigQemu{}, version)
+		params, err = newConfig.createParams(version)
 		if err != nil {
 			return
-		}
-		// pool field unsupported by /nodes/%s/vms/%d/config used by update (currentConfig != nil).
-		// To be able to create directly in a configured pool, add pool to mapped params from ConfigQemu, before creating VM
-		if newConfig.Pool != nil && *newConfig.Pool != "" {
-			params["pool"] = *newConfig.Pool
 		}
 		exitStatus, err = client.CreateQemuVm(vmr.node, params)
 		if err != nil {
