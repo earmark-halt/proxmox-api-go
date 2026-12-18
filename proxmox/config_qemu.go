@@ -739,6 +739,14 @@ func (newConfig ConfigQemu) setAdvanced(currentConfig *ConfigQemu, rebootIfNeede
 }
 
 func (config ConfigQemu) Validate(current *ConfigQemu, version Version) (err error) {
+	if current != nil && config.EFIDisk["import-from"] != nil {
+		return errors.New("EFI import is only supported when creating a VM")
+	}
+	if current == nil {
+		if err := ValidateNewEfiDisk(config.EFIDisk); err != nil {
+			return err
+		}
+	}
 	// TODO test all other use cases
 	// TODO has no context about changes caused by updating the vm
 	if current == nil { // Create
@@ -1218,7 +1226,11 @@ func (c ConfigQemu) CreateQemuEfiParams(params map[string]interface{}) {
 			key := strings.Split(param, "=")
 			if key[0] == "storage" {
 				// Proxmox format for disk creation
-				storage = fmt.Sprintf("%s:1", key[1])
+				allocation := 1
+				if _, importing := c.EFIDisk["import-from"]; importing {
+					allocation = 0
+				}
+				storage = fmt.Sprintf("%s:%d", key[1], allocation)
 			} else {
 				storage_info = append(storage_info, param)
 			}
